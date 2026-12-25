@@ -524,7 +524,7 @@ window.alert=m=>popup(String(m),[['OK','']]);
 const ask=m=>popup(m,[['Yes','yes'],['Cancel','']]);
 const KEY='rps1';let db={schools:{}},me=null,tab='',ed=-1,sel=0,mode='g',ok=true;
 try{db=JSON.parse(localStorage.getItem(KEY))||db}catch(e){ok=false}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){alert('Data could not be saved. Download this file and open it in Chrome or Edge.')}};
+let save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){alert('Data could not be saved. Download this file and open it in Chrome or Edge.')}};
 const S=()=>db.schools[me],val=i=>$(i).value.trim();
 const inp=(i,l,v='',x='')=>`<label>${l} <input id="${i}" value="${E(v)}" ${x}></label> `;
 const ico=t=>/PDF/.test(t)?'📄 ':/Print/.test(t)?'🖨️ ':/^Save|^Change password/.test(t)?'💾 ':/Download/.test(t)?'⬇️ ':/Import|Upload/.test(t)?'⬆️ ':'';
@@ -726,7 +726,7 @@ function mobileMarks(L){mk=Math.min(Math.max(mk,0),L.length-1);const x=L[mk],n=S
  +`<label>Remarks <select class="full" onchange="S().students[${n}].rem=this.value;save();$('mgpa').textContent=calc(S().students[${n}]).gpa||'-'">${opts(['','W','ABS','*'],x.rem)}</select></label><p class="gpa">GPA: <b id="mgpa">${E(calc(x).gpa||'-')}</b></p>${nav}<details><summary>Excel template and import</summary>${btn('Download Template','mTemplate()')}<input type="file" id="mx" accept=".xlsx" hidden onchange="mImport(this.files[0])">${btn('Import from Excel',"$('mx').click()")}</details>`)}
 function gate(){
  if(scr=='r')return `<div class="c result"><h2 class="mid">Check Your Result</h2><div class="rform"><label>Symbol number<input id="rsym" autocomplete="off"></label><label>Date of birth (BS)<input id="rdob" inputmode="numeric" maxlength="10" placeholder="YYYY-MM-DD" autocomplete="off" oninput="if(/^\\d{8}$/.test(this.value))this.value=this.value.replace(/(....)(..)/,'$1-$2-')" onkeydown="if(event.key==='Enter')findResult()"></label><button onclick="findResult()">View Result</button><button onclick="go('login')">Back to Login</button></div><div id="out"></div></div>`;
- if(!SEED&&!db.master)return card(`<h2>Create Master Admin</h2>${inp('u','ID')}${pw('p','Password')}<br>${sec()}<br>${btn('Create','setup()')}`);
+ 
  if(rs)return card(`<h2>Change password</h2>${pw('n1','New password')}<br>${pw('n2','Re-enter new password')}<br>${btn('Change password','change()')}${btn('Cancel',"go('login')")}`);
  if(scr=='f')return card(`<h2>Forgot password</h2>${inp('mp','Registered mobile number')}<br>${SEED?'':inp('code','Secret code (master admin only)')+'<br>'}${btn('Verify','verify()')}${btn('Back',"go('login')")}`);
  return `<div class="c login"><svg viewBox="0 0 360 180" role="img" aria-label="School, grade sheet and results chart" style="width:100%;height:auto;display:block;margin-bottom:8px"><rect width="360" height="180" rx="14" fill="#e8f5ec"/><path d="M20 158H340" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><g fill="#15803d"><path d="M22 92L72 62l50 30z"/><rect x="30" y="92" width="84" height="66"/></g><g fill="#fff"><rect x="40" y="104" width="16" height="16"/><rect x="88" y="104" width="16" height="16"/><rect x="62" y="128" width="20" height="30"/><circle cx="72" cy="81" r="7"/></g><path d="M72 62V40" stroke="#14532d" stroke-width="3"/><path d="M73 40h22l-6 7 6 7H73z" fill="#b91c1c"/><rect x="134" y="24" width="98" height="134" rx="6" fill="#fff" stroke="#14532d" stroke-width="3"/><rect x="148" y="36" width="70" height="8" rx="3" fill="#14532d"/><path d="M148 58h70M148 74h70M148 90h70M148 106h70M184 52v60" stroke="#86b89a" stroke-width="3"/><text x="183" y="142" text-anchor="middle" font-family="Arial,sans-serif" font-size="24" font-weight="bold" fill="#15803d">A+</text><g fill="#16a34a"><rect x="254" y="122" width="20" height="36" rx="3"/><rect x="282" y="100" width="20" height="58" rx="3"/><rect x="310" y="76" width="20" height="82" rx="3"/></g><path d="M250 48l42-18 42 18-42 18z" fill="#14532d"/><path d="M270 58v14q22 12 44 0V58l-22 10z" fill="#166534"/><path d="M334 48v22" stroke="#d99a00" stroke-width="3"/><circle cx="334" cy="72" r="4" fill="#d99a00"/></svg><h2>Login</h2>${inp('u','Login ID')}<br>${pw('p','Password')}<br>${btn('Login','login()')}<br><br>${btn('Forgot password?',"go('f')")}</div>`}
@@ -756,5 +756,47 @@ function draw(){const t=me=='*'?['Overview','Schools','Security']:['Dashboard','
  $('chk').hidden=!!me;$('who').textContent=me?(me=='*'?' · Master Admin':' · '+S().name):'';
  $('nav').innerHTML=me?t.map(x=>`<button class="${x==tab?'on':''}" onclick="tab='${x}';ed=-1;frm=null;edit=false;mk=0;draw()">${x=='Overview'?'Dashboard':x=='Final Ledger'?'Ledger':x}</button>`).join('')+btn('Logout','me=null;ed=-1;rs=null;draw()'):'';
  $('m').className=me&&['Students','Subjects','Marks'].includes(tab)?'wide':'';$('m').innerHTML=(ok?'':'<p class="bad">Saving is blocked here. Download this file and open it in your browser.</p>')+(me?V[tab]():gate());if(me&&tab=='Final Ledger')$('m').insertAdjacentHTML('afterbegin',`<div class="no tools">${btn('Print','printTab()')}${btn('Save as PDF','tabPdf()')}</div>`)}
+// ===== Online database (Supabase) =====
+const SB='https://wfoeoedwahijtqfswhjl.supabase.co/rest/v1/rpc/',SBKEY='sb_publishable_oHf4BMYi72_lgUYtZmEJow_ZiZOO7t3';
+async function rpc(f,a={}){const r=await fetch(SB+f,{method:'POST',headers:{apikey:SBKEY,'Content-Type':'application/json'},body:JSON.stringify(a)});
+ if(!r.ok)throw new Error(r.status===404?'The database is not set up yet. Run the setup script in Supabase.':'Database error '+r.status);return r.json()}
+const fail=e=>alert(e instanceof TypeError?'Cannot reach the database. Check your internet connection.':e.message);
+// The old browser-only data is kept untouched as a backup
+const LOCAL=db;db={schools:{}};let auth=null,snap={},msnap=null,ready=true,pending=0,queue=Promise.resolve(),timer=0,reset=null;
+const clean=x=>{if(x.logo&&!/^data:image\/(png|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(x.logo))delete x.logo;return x};
+function load(o){snap={};db={schools:{}};const add=(i,v)=>{db.schools[i]=clean(v.data);snap[i]={j:JSON.stringify(v.data),ver:v.ver}};
+ if(o.role==='master'){db.master=o.master;msnap={j:JSON.stringify(o.master),ver:o.mver};Object.entries(o.schools).forEach(([i,v])=>add(i,v))}else{msnap=null;add(o.id,o)}}
+const changed=()=>[...new Set([...Object.keys(snap),...Object.keys(db.schools)])].filter(i=>!db.schools[i]||!snap[i]||JSON.stringify(db.schools[i])!==snap[i].j);
+async function push(){if(!auth)return;const a={uid:auth.id,upw:auth.pw},check=v=>{if(v<0)throw{stop:v}};
+ for(const i of changed()){if(!db.schools[i]){check(await rpc('rps_delete_school',{...a,sid:i,p_ver:snap[i].ver}));delete snap[i];continue}
+  const j=JSON.stringify(db.schools[i]),v=await rpc('rps_save_school',{...a,sid:i,p_data:JSON.parse(j),p_ver:snap[i]?.ver||0});check(v);snap[i]={j,ver:v}}
+ if(msnap&&db.master&&JSON.stringify(db.master)!==msnap.j){const j=JSON.stringify(db.master),v=await rpc('rps_save_master',{...a,p_data:JSON.parse(j),p_ver:msnap.ver});check(v);msnap={j,ver:v};auth.pw=db.master.pw}}
+let warned=false;
+function flush(){queue=queue.then(push).then(()=>{pending=0;warned=false}).catch(e=>{
+ if(e.stop){pending=0;auth=null;me=null;scr='login';draw();return alert((e.stop===-1?'This data was changed on another device.':'Your login is no longer valid.')+' Your last change was not saved. Please log in again.')}
+ if(!warned){warned=true;alert('Not saved online yet. Keep this page open and check your internet. It will try again.')}clearTimeout(timer);timer=setTimeout(flush,5000)});return queue}
+save=()=>{if(!auth)return;pending=1;clearTimeout(timer);timer=setTimeout(flush,700)};
+addEventListener('beforeunload',e=>{if(pending){e.preventDefault();e.returnValue=''}});
+login=async function(){const i=val('u'),p=$('p').value;if(!i||!p)return alert('Enter your Login ID and password');
+ try{if(pending){clearTimeout(timer);await flush();if(pending)return}
+  const o=await rpc('rps_login',{uid:i,upw:p});
+  if(o.role==='bad')return alert('Wrong ID or password');if(o.role==='off')return alert('This account is deactivated. Contact the admin.');if(o.role==='locked')return alert('Too many wrong attempts. Wait 15 minutes.');
+  load(o);auth={id:i,pw:p};enter(o.role==='master'?'*':o.id)}catch(e){fail(e)}};
+async function goOnline(){const code=val('code');let m=LOCAL.master;
+ if(!m){const id=val('u'),p=$('p').value;if(!id||p.length<6)return alert('Enter an ID and a password of 6+ characters');const x=readSec();if(!x)return;m={id,pw:p,...x}}
+ try{const r=await rpc('rps_setup',{p_code:code,p_master:m,p_schools:LOCAL.schools});if(r!=='ok')return alert(r);ready=true;go('login');alert('Online database is ready. Log in with your ID and password.')}catch(e){fail(e)}}
+verify=function(){const m=ph(val('mp')),c=val('code');if(!m||!c)return alert('Enter the mobile number and a secret code');reset={m,c};rs='*';draw()};
+change=async function(){const a=$('n1').value;if(a.length<6)return alert('Password needs 6+ characters');if(a!==$('n2').value)return alert('The two passwords do not match');
+ try{if(!await rpc('rps_reset',{p_phone:reset.m,p_code:reset.c,p_new:a}))return alert('Secret code or mobile number is wrong');alert('Password changed');go('login')}catch(e){fail(e)}};
+findResult=async function(){const sym=dg(val('rsym')),d=dk(val('rdob')),out=$('out');out.innerHTML='';
+ if(!sym||!d)return alert('Enter your symbol number and date of birth (BS), for example 2065-01-15');
+ try{if(pending)await flush();const r=await rpc('rps_result',{p_sym:sym,p_dob:d});if(!r)return alert('No result found. Check your symbol number and date of birth, or contact your school.');
+  auth=null;db={schools:{[r.id]:clean(r.school)}};out.innerHTML=resultView(r.id,r.student);out.scrollIntoView({behavior:'smooth'})}catch(e){fail(e)}};
+const oldGate=gate;
+gate=function(){
+ if(scr=='setup')return card(`<h2>Set up online database</h2>${LOCAL.master?`<p>This will copy this browser's data (master admin and ${Object.keys(LOCAL.schools).length} school(s)) online.</p>`:inp('u','Master ID')+pw('p','Password')+'<br>'+sec()+'<br>'}${pw('code','Setup code (from the SQL script)')}<br>${btn('Set up','goOnline()')}${btn('Back',"go('login')")}`);
+ if(scr=='f'&&!rs)return card(`<h2>Forgot password</h2><p>Schools: ask the master admin for your password.</p><p><b>Master admin</b></p>${inp('mp','Registered mobile number')}<br>${inp('code','Secret code')}<br>${btn('Verify','verify()')}${btn('Back',"go('login')")}`);
+ return oldGate()+(scr=='login'&&!rs&&!ready?`<p class="mid">${btn('Set up online database',"go('setup')")}</p>`:'')};
+rpc('rps_ready').then(r=>{ready=r;if(!me&&scr=='login'&&!r)draw()}).catch(fail);
 draw();
 </script>

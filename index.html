@@ -47,7 +47,17 @@ main .row1{display:flex;gap:8px;align-items:flex-end}.row1 label{flex:1;min-widt
 #top{position:sticky;top:0;z-index:5}
 .wide table.mt{width:97%;font-size:15px}.wide .mt th{padding:7px 3px}.wide .mt td input.mk{width:100%;min-width:36px;height:34px}.wide .mt select{width:100%;min-width:52px;max-width:none;height:34px}
 .bk{padding-top:3mm}.bk img{display:block;height:265mm;max-width:100%;object-fit:contain;margin:0 auto}
-@media print{#top{display:none}}</style>
+@media print{#top{display:none}}
+@page{margin:0.5in}
+.gbar{display:flex;gap:14px;align-items:flex-end;padding-top:6px}.gbar>div{flex:1;min-width:0;text-align:center;font-size:12px}
+.gbar .col{height:200px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;border-bottom:2px solid #1d2433;margin-bottom:6px}
+.gbar .col i{display:block;width:100%;max-width:72px;border-radius:4px 4px 0 0;print-color-adjust:exact;-webkit-print-color-adjust:exact}.gbar b{font-size:14px}
+.c.lg{overflow-x:auto}
+.pdfx{position:absolute;left:-20000px;top:0;background:#fff}.pdfx .c{box-shadow:none;overflow:visible}.pdfx td,.pdfx th{border:1px solid #444}.pdfx .lg th.lh{border:0}
+.pdfx .lg td,.pdfx .lg th{padding:4px 3px}.pdfx .gs text{white-space:pre}
+@media print{.lg table{width:100%}.lg td,.lg th{padding:3px 2px;overflow-wrap:anywhere}.lg th{overflow-wrap:normal}main,main.wide{max-width:none;width:100%}}
+@media print and (max-width:1200px){.lg,.lg table{font-size:8px}.lg td,.lg th{padding:3px 1px}}
+</style>
 <div id="top"><header><b>Result Processing System, Grade 11</b><span id="who"></span><button id="chk" class="no" onclick="go('r')">Check Your Result</button></header><nav id="nav"></nav></div><main id="m"></main>
 <script>/*! ExcelJS 19-10-2023 */
 
@@ -662,9 +672,9 @@ Security(){return card(`<h3>Password recovery</h3><p>${db.master.codes?'Recovery
 Overview(){const a=Object.entries(db.schools),st=a.flatMap(([i,x])=>x.students.map(y=>res(i,y)));
  return `<h2>Master Dashboard</h2>`+kpi([['Schools',a.length],['Active',a.filter(x=>!x[1].off).length],['Deactivated',a.filter(x=>x[1].off).length],['Students',st.length],['Graded',st.filter(c=>c.num!=null).length]])+card('<h3>Schools and students</h3>'+tbl(['ID','School','Address','Students','Graded','Not graded','Average GPA','Status'],a.map(([i,x])=>{const r=x.students.map(y=>res(i,y));return[E(i),E(x.name),E(x.addr),r.length,r.filter(c=>c.num!=null).length,count(r,'NOT GRADED'),avg(r),x.off?'Deactivated':'Active']})))},
 Dashboard(){const a=list().map(x=>({...x,c:calc(x)})),r=a.map(x=>x.c),g=a.filter(x=>x.c.num!=null).sort((x,y)=>y.c.num-x.c.num),top=l=>tbl(['Name','Symbol','GPA'],l.map(x=>[E(x.n),E(x.sym),x.c.gpa]));
- const bands=[['3.61 – 4.00',3.6,4],['3.21 – 3.60',3.2,3.6],['2.81 – 3.20',2.8,3.2],['2.41 – 2.80',2.4,2.8],['2.01 – 2.40',2,2.4],['1.60 – 2.00',0,2]].map(([t,l,h])=>{const n=g.filter(x=>x.c.num>l&&x.c.num<=h+1e-9).length;return[t,n,`<div class="bar" style="width:${g.length?n/g.length*100:0}%"></div>`]});
+ const bands=[['3.61 – 4.00',3.6,4],['3.21 – 3.60',3.2,3.6],['2.81 – 3.20',2.8,3.2],['2.41 – 2.80',2.4,2.8],['2.01 – 2.40',2,2.4],['1.60 – 2.00',0,2]].map(([t,l,h])=>{const n=g.filter(x=>x.c.num>l&&x.c.num<=h+1e-9).length;return[t,n]}).reverse(),top1=Math.max(1,...bands.map(b=>b[1]));
  const subs={};r.forEach(c=>c.r.forEach(x=>{for(const q of[x.t,x.n])if(q.n){const o=subs[q.n]??={c:q.code,n:0,ng:0,ab:0,gp:0};o.n++;o.gp+=q.gp;if(q.g=='NG')o.ng++;if(q.g=='ABS')o.ab++}}));
- return card(head(exam()))+kpi([['Students',a.length],['Graded',g.length],['Not graded',count(r,'NOT GRADED')],['Absentees',count(r,'PARTIALLY ABSENT')],['Withheld',count(r,'WITHHELD')],['Average GPA',avg(r)],['Graded %',a.length?(g.length/a.length*100).toFixed(1)+'%':'-']])+card('<h3>GPA distribution</h3>'+tbl(['GPA range','Students',''],bands))+card('<h3>Subject-wise report</h3>'+tbl(['Code','Subject','Students','NG','Absent','Average GP'],Object.entries(subs).map(([n,o])=>[E(o.c),E(n),o.n,o.ng,o.ab,(o.gp/o.n).toFixed(2)])))+card('<h3>Top 3 GPA</h3>'+top(g.slice(0,3))+'<h3>Bottom 3 GPA</h3>'+top(g.slice(-3).reverse()))},
+ return card(head(exam()))+kpi([['Students',a.length],['Graded',g.length],['Not graded',count(r,'NOT GRADED')],['Absentees',count(r,'PARTIALLY ABSENT')],['Withheld',count(r,'WITHHELD')],['Average GPA',avg(r)],['Graded %',a.length?(g.length/a.length*100).toFixed(1)+'%':'-']])+card(`<h3>GPA distribution</h3><p>Number of students in each GPA range</p><div class="gbar">${bands.map(([t,n],i)=>`<div><div class="col"><b>${n}</b><i style="height:${n/top1*170}px;background:${['#dc2626','#ea580c','#ca8a04','#16a34a','#2563eb','#7c3aed'][i]}"></i></div>${t}</div>`).join('')}</div>`)+card('<h3>Subject-wise report</h3>'+tbl(['Code','Subject','Students','NG','Absent','Average GP'],Object.entries(subs).map(([n,o])=>[E(o.c),E(n),o.n,o.ng,o.ab,(o.gp/o.n).toFixed(2)])))+card('<h3>Top 3 GPA</h3>'+top(g.slice(0,3))+'<h3>Bottom 3 GPA</h3>'+top(g.slice(-3).reverse()))},
 'School Details'(){const x=S(),I=x.info,fixed=[['School name',x.name],['Address',x.addr],['Phone number',x.phone]],ln=(l,v)=>`<label><b>${l}</b><span>${v}</span></label>`;
  return card(`<h3>School Details</h3><div class="f">${ln('Logo',(x.logo?`<img class="logo" src="${x.logo}"><br>`:'')+`⬆️ Upload logo <input type="file" accept="image/png,image/jpeg" onchange="logo(this.files[0])">`)}${fixed.map(([l,v])=>ln(l,E(v))).join('')}${ln('Academic Year',edit?yearBox(''):I.year+' '+I.cal)}${keys().map((k,i)=>ln(k,edit?`<input id="f${i}" value="${E(I[k])}">`:E(I[k])||'-')).join('')}${ln('Include internal subject code',`<input type="checkbox" id="oc" ${x.opt.code?'checked':''} ${edit?'':'disabled'}>`)}${ln('Include SHREE in name',`<input type="checkbox" id="os" ${x.opt.shree?'checked':''} ${edit?'':'disabled'}>`)}</div>${edit?btn('Save','saveInfo()'):btn('Edit','edit=true;draw()')}`)},
 Subjects(){return card(btn('Save',"save();toast('Saved successfully!')"))+[['com','Compulsory Subjects'],['opt','Optional Subjects'],['ex','Extra Credit Subjects']].map(([k,t])=>{const A=S().subs[k+'th'],B=S().subs[k+'in'];
@@ -685,7 +695,7 @@ Marks(){const L=list();if(!L.length)return card('Add students in the Students ta
 'Final Ledger'(){const h=['SN','Name','Symbol'];['COM I','COM II','COM III','OPT I','OPT II','OPT III','EXTRA'].forEach((t,i)=>{h.push(t+' TH',t+' IN',t+' FINAL');if(i==5)h.push('GPA')});
  const rows=list().map((s,n)=>{const c=calc(s),a=[n+1,E(s.n),E(s.sym)];c.r.forEach((x,i)=>{for(const p of[x.t,x.n])a.push(p.n?p.code+'<br><b>'+E(mode=='g'?p.g:p.m)+'</b>':'');a.push(x.f);if(i==5)a.push(c.gpa)});return a});
  const n=h.length,I=S().info,sign=(name,role)=>`<div><b>${E(name)}</b><span>${E(role)}</span></div>`;
- return`<style>@page{size:A3 landscape}</style><div class="no">${btn('Grades',"mode='g';draw()")}${btn('Marks',"mode='m';draw()")}</div><div class="c lg"><table><thead><tr><th colspan="${n}" class="lh">${head(exam()+(mode=='g'?' · GRADE LEDGER':' · MARKS LEDGER'))}<p class="mid">School Code: ${E(I['School Code'])}</p></th></tr><tr>${h.map(x=>'<th>'+x+'</th>').join('')}</tr></thead><tbody>${rows.map(a=>'<tr>'+a.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')}</tbody><tfoot><tr><td colspan="${n}" class="sp"></td></tr></tfoot></table><div class="lf"><div class="sg">${sign(I['Prepared by'],'Prepared by')}${sign(I['Checked by'],'Checked by')}${sign(I['Headteacher name'],'Headteacher')}</div><p>Print date: ${new Date().toLocaleDateString('en-CA')}</p></div></div>`},
+ return`<style>@page{size:A3 landscape;margin:0.5in}</style><div class="no">${btn('Grades',"mode='g';draw()")}${btn('Marks',"mode='m';draw()")}</div><div class="c lg"><table><thead><tr><th colspan="${n}" class="lh">${head(exam()+(mode=='g'?' · GRADE LEDGER':' · MARKS LEDGER'))}<p class="mid">School Code: ${E(I['School Code'])}</p></th></tr><tr>${h.map(x=>'<th>'+x+'</th>').join('')}</tr></thead><tbody>${rows.map(a=>'<tr>'+a.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')}</tbody><tfoot><tr><td colspan="${n}" class="sp"></td></tr></tfoot></table><div class="lf"><div class="sg">${sign(I['Prepared by'],'Prepared by')}${sign(I['Checked by'],'Checked by')}${sign(I['Headteacher name'],'Headteacher')}</div><p>Print date: ${new Date().toLocaleDateString('en-CA')}</p></div></div>`},
 'Admit Cards'(){const I=S().info,L=list();if(!L.length)return card('Add students first.');const N=Math.ceil(L.length/4);ap=Math.min(Math.max(ap,0),N-1);
  const v=t=>`<span class="v">${E(t)}</span>`,sg=(n,r)=>`<div><span class="v">${E(n)||'&nbsp;'}</span><br>${E(r)}</div>`;
  const one=x=>`<div class="ac"><div class="ah"><div>${S().logo?`<img src="${S().logo}">`:''}</div><div><div class="sn">${E(sname())}</div>${E(S().addr)}<br>School Code: ${v(I['School Code'])}<br>${v(I.Examination)}, ${v(I.year+' '+I.cal)}<div class="t">ADMIT CARD</div></div><div></div></div><div>Name of Student: ${v(x.n)}<br>Symbol No.: ${v(x.sym)} &nbsp; Class: ${v(I.Grade)}<br>Registration No.: ${v(x.reg)}</div><div class="su"><b>Subject Code &nbsp; Subject Name</b>${x.s.map((r,i)=>{const u=S().subs[kind(i)+'th'].find(u=>u[0]===r[0]);return u?`<div class="v"><span>${E(u[1])}</span>${E(u[0].replace(/\s*[\[(]\s*TH\s*[\])]/gi,''))}</div>`:''}).join('')}</div><div class="as">${sg(I['Prepared by'],'Prepared by')}${sg(I['Headteacher name'],I['Head signatory'])}</div></div>`;
@@ -734,26 +744,72 @@ function gate(){
  return `<div class="c login"><svg viewBox="0 0 360 180" role="img" aria-label="School, grade sheet and results chart" style="width:100%;height:auto;display:block;margin-bottom:8px"><rect width="360" height="180" rx="14" fill="#e8f5ec"/><path d="M20 158H340" stroke="#14532d" stroke-width="3" stroke-linecap="round"/><g fill="#15803d"><path d="M22 92L72 62l50 30z"/><rect x="30" y="92" width="84" height="66"/></g><g fill="#fff"><rect x="40" y="104" width="16" height="16"/><rect x="88" y="104" width="16" height="16"/><rect x="62" y="128" width="20" height="30"/><circle cx="72" cy="81" r="7"/></g><path d="M72 62V40" stroke="#14532d" stroke-width="3"/><path d="M73 40h22l-6 7 6 7H73z" fill="#b91c1c"/><rect x="134" y="24" width="98" height="134" rx="6" fill="#fff" stroke="#14532d" stroke-width="3"/><rect x="148" y="36" width="70" height="8" rx="3" fill="#14532d"/><path d="M148 58h70M148 74h70M148 90h70M148 106h70M184 52v60" stroke="#86b89a" stroke-width="3"/><text x="183" y="142" text-anchor="middle" font-family="Arial,sans-serif" font-size="24" font-weight="bold" fill="#15803d">A+</text><g fill="#16a34a"><rect x="254" y="122" width="20" height="36" rx="3"/><rect x="282" y="100" width="20" height="58" rx="3"/><rect x="310" y="76" width="20" height="82" rx="3"/></g><path d="M250 48l42-18 42 18-42 18z" fill="#14532d"/><path d="M270 58v14q22 12 44 0V58l-22 10z" fill="#166534"/><path d="M334 48v22" stroke="#d99a00" stroke-width="3"/><circle cx="334" cy="72" r="4" fill="#d99a00"/></svg><h2>Login</h2>${inp('u','Login ID')}<br><label>Password <span class="eye">${'<input id="p" type="password" autocomplete="current-password">'}<button type="button" aria-label="Show password" onclick="const i=$('p'),show=i.type==='password';i.type=show?'text':'password';this.textContent=show?'🙈':'👁️';this.setAttribute('aria-label',show?'Hide password':'Show password')">👁️</button></span></label><br>${btn('Login','login()')}<br><br>${btn('Forgot password?',"go('f')")}</div>`}
 const fname=t=>[me=='*'?'Master':S().name,t,me=='*'?'':S().info.year+S().info.cal].filter(Boolean).join('_').replace(/[^\p{L}\p{M}\p{N}]+/gu,'_')+'.pdf';
 function printTab(){if(tab=='Final Ledger')draw();document.body.className='';print()}
-async function gsPdf(all){const L=list(),use=all?L:[L[sel]],doc=new jspdf.jsPDF({unit:'mm',format:'a4',compress:true});
- const css=[...document.styleSheets].flatMap(x=>[...x.cssRules]).map(r=>r.cssText).filter(t=>t.startsWith('.gs text')).join('').replace(/\.gs /g,'');
- try{for(let i=0;i<use.length;i++){const svg=sheet(use[i]).replace(/(<svg[^>]*?)>/,`$1 width="1568" height="2264"><style>${css}</style>`),im=new Image();
-  im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);await im.decode();await new Promise(r=>setTimeout(r,50));
-  const c=document.createElement('canvas');c.width=1568;c.height=2264;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,1568,2264);g.drawImage(im,0,0);
-  if(i)doc.addPage();doc.addImage(c.toDataURL('image/jpeg',.92),'JPEG',12.7,12.7,184.6,266.5)}
- doc.save(fname(all?'Grade_Sheets':'Grade_Sheet_'+use[0].sym+'_'+use[0].n));toast('PDF downloaded')}catch(e){alert('Could not create the PDF: '+e.message)}}
-async function admPdf(all){const doc=new jspdf.jsPDF({unit:'mm',format:'a4',orientation:'l',compress:true}),pages=[...document.querySelectorAll('.pg')],use=all?pages:[pages[ap]];
- try{for(let i=0;i<use.length;i++){const h=use[i].classList.contains('hide');use[i].classList.remove('hide');const c=await html2canvas(use[i],{scale:2,windowWidth:1300});if(h)use[i].classList.add('hide');
-  if(i)doc.addPage();doc.addImage(c.toDataURL('image/jpeg',.92),'JPEG',12.7,12.7,271,184)}doc.save(fname(all?'Admit_Cards_All':'Admit_Cards'));toast('PDF downloaded')}catch(e){alert('Could not create the PDF: '+e.message)}}
-async function tabPdf(){if(tab=='Admit Cards')return admPdf(false);const el=$('m'),led=tab=='Final Ledger',wide=led||['Students','Marks','Schools','Subjects','Overview'].includes(tab);let cuts=[],hd=null;
- try{const c=await html2canvas(el,{scale:Math.min(2,30000/el.scrollHeight),windowWidth:led?1600:tab=='Admit Cards'?800:1200,ignoreElements:e=>e.tagName=='BUTTON'||e.type=='file'||e.classList.contains('no'),
-  onclone:(d,r)=>{if(led)d.head.insertAdjacentHTML('beforeend','<style>.lg td,.lg th{border:1px solid #444}.lg th.lh{border:0}</style>');r.querySelectorAll('input,select').forEach(e=>{const t=d.createElement('span');t.textContent=e.type=='checkbox'?(e.checked?'Yes':'No'):e.tagName=='SELECT'?e.selectedOptions[0]?.text||'':e.value;e.replaceWith(t)});
-   const top=r.getBoundingClientRect().top,h=r.offsetHeight,y=e=>e.getBoundingClientRect();cuts=[...r.querySelectorAll('tr,.a,.c')].map(e=>(y(e).bottom-top)/h);const t=r.querySelector('thead');if(t)hd=[(y(t).top-top)/h,(y(t).bottom-top)/h]}});
-  const doc=new jspdf.jsPDF({unit:'mm',format:led?'a3':'a4',orientation:wide?'l':'p',compress:true}),W=doc.internal.pageSize.getWidth()-20,H=doc.internal.pageSize.getHeight()-20,k=c.width/W,ys=cuts.map(v=>v*c.height).sort((a,b)=>a-b),h0=hd?hd[0]*c.height:0,hh=hd?(hd[1]-hd[0])*c.height:0;
-  for(let y=0,n=0;y<c.height-2;n++){const rh=n&&hd&&y>h0+hh?hh:0,max=y+H*k-rh;let end=c.height;if(end>max){end=ys.filter(v=>v>y+H*k/3&&v<=max).pop()||max}
-   const o=document.createElement('canvas');o.width=c.width;o.height=Math.ceil(end-y+rh);const g=o.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,o.width,o.height);
-   if(rh)g.drawImage(c,0,h0,c.width,hh,0,0,c.width,hh);g.drawImage(c,0,y,c.width,end-y,0,rh,c.width,end-y);
-   if(n)doc.addPage();doc.addImage(o.toDataURL('image/jpeg',.92),'JPEG',10,10,W,o.height/k);y=end}
-  doc.save(fname(led?'Ledger':tab=='Overview'?'Dashboard':tab));toast('PDF downloaded')}catch(e){alert('Could not create the PDF: '+e.message)}}
+// Vector PDF export: text stays selectable and searchable; 0.5 inch margin on every page
+const MG=12.7,ANSI=/^[\x20-\x7e\xa0-\xff\u2013\u2014\u2018\u2019\u201c\u201d\u2022\u2026\u20ac]*$/;
+const rgb=c=>{const m=String(c).match(/[\d.]+/g);return m&&(m.length<4||+m[3]>0)?m.slice(0,3).map(Number):null};
+const pdfFont=f=>/courier|mono/i.test(f)?'courier':/times|tinos|^serif/i.test(f)?'times':'helvetica';
+function imgData(im){try{const c=document.createElement('canvas');c.width=im.naturalWidth||im.width.baseVal.value*4;c.height=im.naturalHeight||im.height.baseVal.value*4;c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/png')}catch(e){return null}}
+// x,y = baseline start in mm; w = width to fit in mm; size in mm
+function putText(doc,t,x,y,size,w,st){const fam=pdfFont(st.fontFamily),bold=parseInt(st.fontWeight)>=600,it=st.fontStyle=='italic',col=st.col||[0,0,0];
+ if(!ANSI.test(t)){const c=document.createElement('canvas'),g=c.getContext('2d'),px=64,font=`${it?'italic ':''}${bold?'bold ':''}${px}px ${st.fontFamily}`;g.font=font;c.width=Math.ceil(g.measureText(t).width)||1;c.height=px*1.5;g.font=font;g.fillStyle=`rgb(${col})`;g.fillText(t,0,px*1.1);
+  return doc.addImage(c.toDataURL('image/png'),'PNG',x,y-size*1.1,w,size*1.5)}
+ doc.setFont(fam,bold&&it?'bolditalic':bold?'bold':it?'italic':'normal');doc.setFontSize(size*72/25.4);doc.setTextColor(...col);
+ const n=doc.getTextWidth(t);doc.text(t,x,y,{horizontalScale:n&&w?w/n:1})}
+// Turns a laid-out HTML element into a list of boxes, pictures and text lines (in CSS pixels)
+function scan(root){const o=root.getBoundingClientRect(),out=[],range=document.createRange();
+ const walk=el=>{const st=getComputedStyle(el);if(st.display=='none'||st.visibility=='hidden')return;const r=el.getBoundingClientRect(),x=r.left-o.left,y=r.top-o.top,W=r.width,H=r.height;
+  const bg=rgb(st.backgroundColor);if(bg&&W&&H)out.push({x,y,w:W,h:H,fill:bg});
+  if(el.tagName=='IMG'){const d=imgData(el);if(d)out.push({x,y,w:W,h:H,img:d});return}
+  const cell=el.tagName=='TD'||el.tagName=='TH';
+  for(const s of['Top','Bottom','Left','Right']){const b=parseFloat(st['border'+s+'Width']),c=rgb(st['border'+s+'Color']);if(!b||!c||st['border'+s+'Style']=='none')continue;
+   const v=s=='Left'||s=='Right',off=cell?-b/2:0,far=cell?-b/2:-b;
+   out.push({x:s=='Right'?x+W+far:x+(v?off:0),y:s=='Bottom'?y+H+far:y+(v?0:off),w:v?b:W,h:v?H:b,fill:c})}
+  for(const n of el.childNodes){if(n.nodeType==1){walk(n);continue}if(n.nodeType!=3)continue;
+   let line=null;const flush=()=>{if(line)out.push(line);line=null};
+   for(const m of n.data.matchAll(/\S+/g)){range.setStart(n,m.index);range.setEnd(n,m.index+m[0].length);
+    for(const q of[range.getBoundingClientRect()]){const ly=q.top-o.top,lx=q.left-o.left;
+     if(line&&Math.abs(line.y-ly)<2){line.t+=' '+m[0];line.w=lx+q.width-line.x}else{flush();line={t:m[0],x:lx,y:ly,w:q.width,h:q.height,size:parseFloat(st.fontSize),st:{fontFamily:st.fontFamily,fontWeight:st.fontWeight,fontStyle:st.fontStyle,col:rgb(st.color)}}}}}
+   flush()}};
+ walk(root);return out}
+// Draws items between pixel rows from..to, placing row "from" at page position top (mm)
+function paint(doc,items,k,left,top,from,to){for(const i of items){
+ if(i.t!=null){const mid=i.y+i.h/2;if(mid>=from&&mid<to)putText(doc,i.t,left+i.x*k,top+(mid-from+i.size*.34)*k,i.size*k,i.w*k,i.st);continue}
+ if(i.img){const mid=i.y+i.h/2;if(mid>=from&&mid<to)doc.addImage(i.img,'PNG',left+i.x*k,top+(i.y-from)*k,i.w*k,i.h*k);continue}
+ const a=Math.max(i.y,from-.6),b=Math.min(i.y+i.h,to+.6);if(b>a){doc.setFillColor(...i.fill);doc.rect(left+i.x*k,top+(a-from)*k,i.w*k,(b-a)*k,'F')}}}
+// Copies content off screen at a fixed width so that no column is cut off
+function stage(width){const d=document.createElement('div');d.className='pdfx';d.style.width=width+'px';document.body.append(d);return d}
+function plain(box){box.querySelectorAll('button,.no,input[type=file],style').forEach(e=>e.remove());
+ box.querySelectorAll('input,select').forEach(e=>{const t=document.createElement('span');t.textContent=e.type=='checkbox'?(e.checked?'Yes':'No'):e.tagName=='SELECT'?e.selectedOptions[0]?.text||'':e.value;e.replaceWith(t)})}
+async function gsPdf(all){const L=list(),use=all?L:[L[sel]],doc=new jspdf.jsPDF({unit:'mm',format:'a4',compress:true}),box=stage(784);
+ try{await document.fonts.ready;for(let i=0;i<use.length;i++){box.innerHTML=`<div class="gs">${sheet(use[i])}</div>`;const g=box.firstChild;g.style.cssText='width:784px;max-width:none;margin:0';
+  await Promise.all([...g.querySelectorAll('image')].map(e=>{const im=new Image();im.src=e.getAttribute('href');return im.decode().catch(()=>{})}));
+  if(i)doc.addPage();const k=184.6/784,X=v=>MG+(v-86)*k,Y=v=>MG+(v-19)*k;
+  for(const e of g.querySelectorAll('rect,line,image,text')){const a=n=>+e.getAttribute(n)||0,st=getComputedStyle(e);
+   if(e.tagName=='text'){const w=a('textLength')||e.getComputedTextLength(),an=e.getAttribute('text-anchor'),x=a('x')-(an=='middle'?w/2:an=='end'?w:0);
+    if(e.textContent.trim())putText(doc,e.textContent,X(x),Y(a('y')),a('font-size')*k,w*k,{fontFamily:st.fontFamily,fontWeight:st.fontWeight,fontStyle:st.fontStyle,col:rgb(st.fill)});continue}
+   if(e.tagName=='image'){const im=new Image();im.src=e.getAttribute('href');await im.decode().catch(()=>{});const d=imgData(im),s=Math.min(a('width')/im.naturalWidth,a('height')/im.naturalHeight),w=im.naturalWidth*s,h=im.naturalHeight*s;
+    if(d)doc.addImage(d,'PNG',X(a('x')+(a('width')-w)/2),Y(a('y')+(a('height')-h)/2),w*k,h*k);continue}
+   doc.setDrawColor(...(rgb(st.stroke)||[10,32,96]));doc.setLineWidth(a('stroke-width')*k);
+   const dash=(e.getAttribute('stroke-dasharray')||'').split(' ').filter(Boolean).map(v=>v*k);doc.setLineDashPattern(dash,0);
+   if(e.tagName=='rect')doc.rect(X(a('x')),Y(a('y')),a('width')*k,a('height')*k);else doc.line(X(a('x1')),Y(a('y1')),X(a('x2')),Y(a('y2')))}
+  doc.setLineDashPattern([],0)}
+ doc.save(fname(all?'Grade_Sheets':'Grade_Sheet_'+use[0].sym+'_'+use[0].n));toast('PDF downloaded')}catch(e){alert('Could not create the PDF: '+e.message)}finally{box.remove()}}
+async function admPdf(all){const doc=new jspdf.jsPDF({unit:'mm',format:'a4',orientation:'l',compress:true}),pages=[...document.querySelectorAll('.pg')],use=all?pages:[pages[ap]],box=stage(1100);
+ try{await document.fonts.ready;for(let i=0;i<use.length;i++){const p=use[i].cloneNode(true);p.classList.remove('hide');p.style.margin='0';box.replaceChildren(p);
+  await Promise.all([...p.querySelectorAll('img')].map(im=>im.decode().catch(()=>{})));
+  if(i)doc.addPage();paint(doc,scan(p),271/p.offsetWidth,MG,MG,-1,p.offsetHeight+1)}
+  doc.save(fname(all?'Admit_Cards_All':'Admit_Cards'));toast('PDF downloaded')}catch(e){alert('Could not create the PDF: '+e.message)}finally{box.remove()}}
+async function tabPdf(){if(tab=='Admit Cards')return admPdf(false);const led=tab=='Final Ledger',wide=led||['Students','Marks','Schools','Subjects','Overview'].includes(tab),box=stage(led?1500:wide?1200:800);
+ try{box.innerHTML=$('m').innerHTML;
+  const live=$('m').querySelectorAll('input,select');box.querySelectorAll('input,select').forEach((e,i)=>{const s=live[i];if(e.tagName=='SELECT')e.selectedIndex=s.selectedIndex;else if(e.type=='checkbox')e.checked=s.checked;else if(e.type!='file')e.value=s.value});
+  plain(box);await document.fonts.ready;await Promise.all([...box.querySelectorAll('img')].map(im=>im.decode().catch(()=>{})));
+  if(box.scrollWidth>box.clientWidth)box.style.width=box.scrollWidth+'px';
+  const doc=new jspdf.jsPDF({unit:'mm',format:led?'a3':'a4',orientation:wide?'l':'p',compress:true}),W=doc.internal.pageSize.getWidth()-2*MG,H=doc.internal.pageSize.getHeight()-2*MG,
+   k=W/box.offsetWidth,total=box.offsetHeight,top=box.getBoundingClientRect().top,pos=e=>e.getBoundingClientRect(),items=scan(box),
+   cuts=[...box.querySelectorAll('tr,.c,.k')].map(e=>pos(e).bottom-top).sort((a,b)=>a-b),th=box.querySelector('.lg thead'),h0=th?pos(th).top-top:0,h1=th?pos(th).bottom-top:0;
+  for(let y=0,n=0;y<total-2;n++){const rh=th&&n&&y>=h1-1&&y<pos(box.querySelector('.lg table')).bottom-top-2?h1-h0:0,max=y+H/k-rh;let end=total;if(end>max)end=cuts.filter(v=>v>y+H/k/3&&v<=max).pop()||max;
+   if(n)doc.addPage();if(rh)paint(doc,items,k,MG,MG,h0,h1);paint(doc,items,k,MG,MG+rh*k,y,end);y=end}
+  doc.save(fname(led?'Ledger':tab=='Overview'?'Dashboard':tab));toast('PDF downloaded')}catch(e){alert('Could not create the PDF: '+e.message)}finally{box.remove()}}
 function draw(){const t=me=='*'?['Overview','Schools','Security']:['Dashboard','School Details','Subjects','Students','Marks','Grade Sheet','Final Ledger','Admit Cards'];
  $('chk').hidden=!!me;$('who').textContent=me?(me=='*'?' · Master Admin':' · '+S().name):'';
  $('nav').innerHTML=me?t.map(x=>`<button class="${x==tab?'on':''}" onclick="tab='${x}';ed=-1;frm=null;edit=false;mk=0;draw()">${x=='Overview'?'Dashboard':x=='Final Ledger'?'Ledger':x}</button>`).join('')+btn('Logout','me=null;ed=-1;rs=null;draw()'):'';

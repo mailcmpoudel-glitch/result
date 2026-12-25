@@ -758,8 +758,19 @@ function draw(){const t=me=='*'?['Overview','Schools','Security']:['Dashboard','
  $('m').className=me&&['Students','Subjects','Marks'].includes(tab)?'wide':'';$('m').innerHTML=(ok?'':'<p class="bad">Saving is blocked here. Download this file and open it in your browser.</p>')+(me?V[tab]():gate());if(me&&tab=='Final Ledger')$('m').insertAdjacentHTML('afterbegin',`<div class="no tools">${btn('Print','printTab()')}${btn('Save as PDF','tabPdf()')}</div>`)}
 // ===== Online database (Supabase) =====
 const SB='https://wfoeoedwahijtqfswhjl.supabase.co/rest/v1/rpc/',SBKEY='sb_publishable_oHf4BMYi72_lgUYtZmEJow_ZiZOO7t3';
-async function rpc(f,a={}){const r=await fetch(SB+f,{method:'POST',headers:{apikey:SBKEY,'Content-Type':'application/json'},body:JSON.stringify(a)});
- if(!r.ok)throw new Error(r.status===404?'The database is not set up yet. Run the setup script in Supabase.':'Database error '+r.status);return r.json()}
+const READS=['rps_ready','rps_login','rps_result'];
+async function rpc(f,a={}){const tries=READS.includes(f)?3:1;
+ for(let n=1;;n++){const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);
+  try{const r=await fetch(SB+f,{method:'POST',headers:{apikey:SBKEY,'Content-Type':'application/json'},body:JSON.stringify(a),signal:c.signal});
+   if(r.ok)return await r.json();
+   const e=new Error(r.status===404?'The database is not set up yet. Run the setup script in Supabase.':'Database error '+r.status+'. Please try again.');e.final=r.status<500&&r.status!==429;throw e}
+  catch(e){if(e.final||n>=tries)throw e.name==='AbortError'?new TypeError('timeout'):e;await new Promise(z=>setTimeout(z,n*800))}
+  finally{clearTimeout(t)}}}
+// Shows that work is in progress and stops double taps
+let working=false;
+async function busy(text,job){if(working)return;working=true;const d=document.createElement('div');d.className='toast no';d.setAttribute('role','status');d.textContent=text;document.body.append(d);
+ const slow=setTimeout(()=>d.textContent='Slow connection, still trying…',5000);
+ try{await job()}finally{clearTimeout(slow);d.remove();working=false}}
 const fail=e=>alert(e instanceof TypeError?'Cannot reach the database. Check your internet connection.':e.message);
 // The old browser-only data is kept untouched as a backup
 const LOCAL=db;db={schools:{}};let auth=null,snap={},msnap=null,ready=true,pending=0,queue=Promise.resolve(),timer=0,reset=null;
@@ -777,26 +788,31 @@ function flush(){queue=queue.then(push).then(()=>{pending=0;warned=false}).catch
  if(!warned){warned=true;alert('Not saved online yet. Keep this page open and check your internet. It will try again.')}clearTimeout(timer);timer=setTimeout(flush,5000)});return queue}
 save=()=>{if(!auth)return;pending=1;clearTimeout(timer);timer=setTimeout(flush,700)};
 addEventListener('beforeunload',e=>{if(pending){e.preventDefault();e.returnValue=''}});
-login=async function(){const i=val('u'),p=$('p').value;if(!i||!p)return alert('Enter your Login ID and password');
+const doLogin=async function(){const i=val('u'),p=$('p').value;if(!i||!p)return alert('Enter your Login ID and password');
  try{if(pending){clearTimeout(timer);await flush();if(pending)return}
   const o=await rpc('rps_login',{uid:i,upw:p});
   if(o.role==='bad')return alert('Wrong ID or password');if(o.role==='off')return alert('This account is deactivated. Contact the admin.');if(o.role==='locked')return alert('Too many wrong attempts. Wait 15 minutes.');
   load(o);auth={id:i,pw:p};enter(o.role==='master'?'*':o.id)}catch(e){fail(e)}};
+login=()=>busy('Logging in…',doLogin);
 async function goOnline(){const code=val('code');let m=LOCAL.master;
  if(!m){const id=val('u'),p=$('p').value;if(!id||p.length<6)return alert('Enter an ID and a password of 6+ characters');const x=readSec();if(!x)return;m={id,pw:p,...x}}
  try{const r=await rpc('rps_setup',{p_code:code,p_master:m,p_schools:LOCAL.schools});if(r!=='ok')return alert(r);ready=true;go('login');alert('Online database is ready. Log in with your ID and password.')}catch(e){fail(e)}}
 verify=function(){const m=ph(val('mp')),c=val('code');if(!m||!c)return alert('Enter the mobile number and a secret code');reset={m,c};rs='*';draw()};
 change=async function(){const a=$('n1').value;if(a.length<6)return alert('Password needs 6+ characters');if(a!==$('n2').value)return alert('The two passwords do not match');
  try{if(!await rpc('rps_reset',{p_phone:reset.m,p_code:reset.c,p_new:a}))return alert('Secret code or mobile number is wrong');alert('Password changed');go('login')}catch(e){fail(e)}};
-findResult=async function(){const sym=dg(val('rsym')),d=dk(val('rdob')),out=$('out');out.innerHTML='';
+const doResult=async function(){const sym=dg(val('rsym')),d=dk(val('rdob')),out=$('out');out.innerHTML='';
  if(!sym||!d)return alert('Enter your symbol number and date of birth (BS), for example 2065-01-15');
  try{if(pending)await flush();const r=await rpc('rps_result',{p_sym:sym,p_dob:d});if(!r)return alert('No result found. Check your symbol number and date of birth, or contact your school.');
   auth=null;db={schools:{[r.id]:clean(r.school)}};out.innerHTML=resultView(r.id,r.student);out.scrollIntoView({behavior:'smooth'})}catch(e){fail(e)}};
+findResult=()=>busy('Finding your result…',doResult);
+// Enter key logs in
+addEventListener('keydown',e=>{if(e.key==='Enter'&&!me&&scr==='login'&&!rs&&(e.target.id==='u'||e.target.id==='p')){e.preventDefault();login()}});
 const oldGate=gate;
 gate=function(){
  if(scr=='setup')return card(`<h2>Set up online database</h2>${LOCAL.master?`<p>This will copy this browser's data (master admin and ${Object.keys(LOCAL.schools).length} school(s)) online.</p>`:inp('u','Master ID')+pw('p','Password')+'<br>'+sec()+'<br>'}${pw('code','Setup code (from the SQL script)')}<br>${btn('Set up','goOnline()')}${btn('Back',"go('login')")}`);
  if(scr=='f'&&!rs)return card(`<h2>Forgot password</h2><p>Schools: ask the master admin for your password.</p><p><b>Master admin</b></p>${inp('mp','Registered mobile number')}<br>${inp('code','Secret code')}<br>${btn('Verify','verify()')}${btn('Back',"go('login')")}`);
  return oldGate()+(scr=='login'&&!rs&&!ready?`<p class="mid">${btn('Set up online database',"go('setup')")}</p>`:'')};
-rpc('rps_ready').then(r=>{ready=r;if(!me&&scr=='login'&&!r)draw()}).catch(fail);
+const pre=document.createElement('link');pre.rel='preconnect';pre.href=new URL(SB).origin;pre.crossOrigin='';document.head.append(pre);
+rpc('rps_ready').then(r=>{ready=r;if(!me&&scr=='login'&&!r)draw()}).catch(()=>{});
 draw();
 </script>
